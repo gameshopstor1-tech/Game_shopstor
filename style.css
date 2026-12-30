@@ -131,3 +131,28 @@ footer{border-top:1px solid var(--border);padding:30px 0;color:var(--muted)}.foo
 .game-page .other-games a{background:#20283b;color:var(--secondary);padding:6px 12px;border-radius:20px;font-size:13px;text-decoration:none}
 .footer-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:12px 0;font-size:13px}
 .footer-links a{color:var(--secondary);text-decoration:none}
+
+
+/* Game Shop Store refresh — compact responsive layout */
+:root{--bg:#070b14;--panel:#101827;--panel2:#172238;--primary:#7657ff;--secondary:#39d9ef;--border:#24334c;--glow:rgba(118,87,255,.25)}
+.header{background:rgba(7,11,20,.94)}
+.nav{height:68px;gap:14px}.logo{font-size:18px;letter-spacing:.3px}.logo span:first-child{display:none}
+.header-search{position:relative;flex:1;max-width:310px;min-width:145px}
+.header-search input{width:100%;height:39px;border:1px solid var(--border);border-radius:11px;background:#0e1726;color:var(--text);padding:8px 13px;outline:none;font-size:13px}
+.header-search input:focus{border-color:var(--secondary);box-shadow:0 0 0 3px rgba(57,217,239,.09)}
+.search-suggestions{position:absolute;top:calc(100% + 8px);right:0;left:0;z-index:60;background:#111b2b;border:1px solid var(--border);border-radius:13px;padding:6px;box-shadow:0 18px 45px rgba(0,0,0,.45);max-height:340px;overflow:auto}
+.search-suggestion{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:9px;border:0;border-radius:9px;background:transparent;color:var(--text);cursor:pointer}
+.search-suggestion:hover,.search-suggestion:focus{background:#202d43;outline:none}.suggestion-mark{display:grid;place-items:center;min-width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#27365a,#172238);color:var(--secondary);font-size:11px;font-weight:900;direction:ltr}.suggestion-copy{display:flex;flex-direction:column;min-width:0}.suggestion-copy small{color:var(--muted);font-size:11px}.suggestion-price{margin-right:auto;color:var(--secondary);font-size:11px;white-space:nowrap}
+.hero{padding:58px 0 48px}.hero-grid{gap:38px}.hero h1{font-size:clamp(32px,4.7vw,53px)}.hero-text{font-size:15px;line-height:2}.hero-card{padding:25px}.brand-mark{display:grid;place-items:center;width:92px;height:92px;border-radius:24px;background:linear-gradient(145deg,#263d67,#111b2d);border:1px solid #3b527b;color:#fff;font-size:28px;font-weight:900;letter-spacing:2px;box-shadow:0 12px 35px rgba(57,217,239,.12)}
+.section{padding:48px 0}.section-head{margin-bottom:20px}.section-head h2{font-size:26px}.categories{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.categories button{padding:14px;border-radius:14px}.categories span{font-size:22px;margin-bottom:4px}.categories b{font-size:13px}.categories small{font-size:11px}.product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.product{border-radius:14px}.product-img{height:104px;font-size:0}.product-img:before{content:attr(data-mark);display:grid;place-items:center;width:58px;height:58px;border-radius:17px;background:linear-gradient(145deg,#293b62,#111a2b);border:1px solid #3b527b;color:#eafaff;font-size:15px;font-weight:900;letter-spacing:1px}.product-body{padding:12px}.product h3{font-size:14px;line-height:1.6}.details{font-size:11px;min-height:34px}.price-inquire{font-size:12px}.product-actions .btn{font-size:12px}.filter-bar{max-height:76px;overflow:auto;padding-bottom:5px}.tools select{font-size:12px}.benefits{gap:10px}.benefits article{padding:16px}.contact-box{padding:22px}
+@media(max-width:1050px){nav{display:none}.header-search{max-width:none}.nav{gap:10px}.header-actions{gap:5px}.auth-btn,.owner-btn,.logout-btn,.cart-btn{padding:7px 9px;font-size:11px}}
+@media(max-width:700px){.nav{height:auto;min-height:62px;flex-wrap:wrap;padding:9px 0}.logo{order:1}.header-actions{order:2;margin-right:auto}.header-search{order:3;flex:1 0 100%;max-width:none}.header-search input{height:37px}.hero{padding:38px 0 30px}.hero-grid{grid-template-columns:1fr;gap:22px}.hero-card{display:none}.hero h1{font-size:34px}.stats{gap:18px}.section{padding:35px 0}.categories{grid-template-columns:repeat(3,minmax(0,1fr))}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product-img{height:88px}.product-body{padding:10px}.product h3{font-size:13px}.benefits{grid-template-columns:repeat(2,minmax(0,1fr))}.section-head h2{font-size:22px}}
+@media(max-width:390px){.categories{grid-template-columns:repeat(2,minmax(0,1fr))}.auth-btn{font-size:10px}.cart-btn{font-size:10px}}
+
+/* Game and publisher logos instead of emoji category marks */
+.product-img { display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.product-img .product-logo { width:68px; height:68px; object-fit:contain; border-radius:14px; filter:drop-shadow(0 5px 12px rgba(0,0,0,.24)); }
+.product-img .product-logo-fallback { display:flex; align-items:center; justify-content:center; width:68px; height:68px; border:1px solid rgba(255,255,255,.16); border-radius:16px; font-size:13px; font-weight:800; color:var(--text); background:rgba(255,255,255,.07); }
+.owner-price-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,160px); gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid rgba(128,128,128,.16); }
+.owner-price-row input { width:100%; }
+@media(max-width:520px){.owner-price-row{grid-template-columns:1fr 110px;gap:7px}.product-img .product-logo{width:56px;height:56px}}

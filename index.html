@@ -8,11 +8,12 @@
   <meta name="keywords" content="گیم شاپ استور, Game Shop Stor, GAME SHOP, خرید اکانت بازی, خرید آیتم بازی, فروش اکانت بازی, CP کالاف, UC, جم بازی">
   <meta name="robots" content="index, follow">
   <meta name="googlebot" content="index, follow">
-  <link rel="canonical" href="https://stockshopamirali12-collab.github.io/Game_shopstor1/">
+  <link rel="canonical" href="https://gameshopstor1-tech.github.io/Game_shopstor/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="گیم شاپ استور | Game Shop Stor">
   <meta property="og:description" content="فروشگاه آنلاین اکانت، آیتم و محصولات بازی؛ مشاهده محصولات بدون ثبت‌نام و ثبت سفارش سریع.">
-  <meta property="og:url" content="https://stockshopamirali12-collab.github.io/Game_shopstor1/">
+  <meta property="og:url" content="https://gameshopstor1-tech.github.io/Game_shopstor/">
+  <meta name="theme-color" content="#080d18">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +30,10 @@
         <a href="#contact" onclick="showMain()">پشتیبانی</a>
         <a href="#track" onclick="showTrack()">پیگیری سفارش</a>
       </nav>
+      <div class="header-search" role="search">
+        <input id="search" type="search" autocomplete="off" aria-label="جستجوی محصولات" placeholder="جستجوی بازی یا محصول..." oninput="handleSmartSearch()" onfocus="handleSmartSearch()" onkeydown="handleSearchKeydown(event)">
+        <div id="searchSuggestions" class="search-suggestions hidden" role="listbox" aria-label="پیشنهادهای جستجو"></div>
+      </div>
       <div class="header-actions">
         <button class="cart-btn" onclick="openCart()">🛒 سبد <b id="cartCount">0</b></button>
         <button id="authBtn" class="auth-btn" onclick="openAuth()">ورود / ثبت‌نام</button>
@@ -58,7 +63,7 @@
         </div>
         <div class="hero-card">
           <div class="glow"></div>
-          <div class="controller">🎮</div>
+          <div class="controller brand-mark">GS</div>
           <p>اکانت ویژه امروز</p>
           <h3>eFootball Premium</h3>
           <div class="hero-price">💬 قیمت با استعلام</div>
@@ -102,7 +107,6 @@
         <div class="section-head">
           <div><p class="eyebrow">محصولات</p><h2>اکانت‌ها و آیتم‌های موجود</h2></div>
           <div class="tools">
-            <input id="search" type="search" placeholder="چند حرف از نام بازی یا محصول را بنویس..." oninput="renderProducts()">
             <select id="sort" onchange="renderProducts()">
               <option value="default">مرتب‌سازی پیش‌فرض</option>
             </select>
@@ -188,6 +192,7 @@
         <button onclick="showOwnerTab('orders')">سفارش‌ها</button>
         <button onclick="showOwnerTab('collaborators')">همکاران</button>
         <button onclick="showOwnerTab('premium')">کاربران ویژه ⭐</button>
+        <button onclick="showOwnerTab('pricing')">مدیریت قیمت‌ها</button>
       </div>
       <div id="ownerUsersTab" class="owner-tab-content">
         <h3>لیست خلاصه کاربران (برای اعمال محصول)</h3>
@@ -196,6 +201,15 @@
       <div id="ownerOrdersTab" class="owner-tab-content hidden">
         <h3>لیست سفارش‌ها با کد اختصاصی</h3>
         <div id="ownerOrdersList" class="owner-list"></div>
+      </div>
+      <div id="ownerPricingTab" class="owner-tab-content hidden">
+        <h3>مدیریت قیمت محصولات</h3>
+        <p class="hint">قیمت جدید پس از انتشار فایل prices.json در مخزن GitHub برای همه مشتریان نمایش داده می‌شود. برای انتشار، یک Fine-grained Personal Access Token با دسترسی Contents: Read and write فقط برای همین مخزن وارد کن. توکن ذخیره نمی‌شود.</p>
+        <label for="githubPriceToken">توکن انتشار GitHub</label>
+        <input id="githubPriceToken" type="password" autocomplete="off" placeholder="GitHub fine-grained token">
+        <button class="btn primary" type="button" onclick="publishPricesToGitHub()">انتشار قیمت‌ها برای همه مشتریان</button>
+        <p id="pricePublishStatus" class="hint" role="status"></p>
+        <div id="ownerPriceList" class="owner-list"></div>
       </div>
       <div id="ownerPremiumTab" class="owner-tab-content hidden">
         <h3>مدیریت کاربران ویژه ⭐</h3>
@@ -395,7 +409,7 @@
       <div id="cartItems"></div>
       <div class="cart-total">وضعیت قیمت: <b id="cartTotal">استعلام از پشتیبانی</b></div>
       <button id="checkoutBtn" class="btn primary full" onclick="goToCheckout()">ادامه به پرداخت 💳</button>
-      <p class="hint">برای ثبت سفارش باید وارد شده و ثبت‌نام کامل (نام + آیدی تلگرام/شماره تلفن) داشته باشی. کد اختصاصی سفارش اجباری است.</p>
+      <p class="hint">مشاهده و جستجوی محصولات بدون حساب آزاد است؛ برای ثبت سفارش، اطلاعات تماس لازم است.</p>
     </div>
   </div>
 
@@ -439,12 +453,10 @@
       </div>
 
       <div class="payment-section">
-        <h3>ایمیل اعمال محصول (اجباری)</h3>
-        <p class="hint">ایمیلی که می‌خواهید محصول روی آن اعمال شود را وارد کنید. (ممکن است برای بازی‌های مختلف مثل کالاف و ای‌فوتبال متفاوت باشد)</p>
-        <label for="orderEmail">آدرس ایمیل *</label>
+        <h3>اطلاعات لازم برای تحویل</h3>
+        <p class="hint">فقط اطلاعات ضروری برای تحویل محصول را وارد کن. رمز ایمیل یا رمز حساب شخصی خود را در اختیار هیچ فروشگاهی قرار نده.</p>
+        <label for="orderEmail">ایمیل (در صورت نیاز به تحویل محصول)</label>
         <input id="orderEmail" type="email" maxlength="80" placeholder="example@gmail.com">
-        <label for="orderEmailPass">رمز ایمیل *</label>
-        <input id="orderEmailPass" type="password" maxlength="80" placeholder="رمز عبور ایمیل">
       </div>
 
       <div class="payment-section" id="cardInfo">

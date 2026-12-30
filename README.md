@@ -90,3 +90,13 @@
 - رفع باگ تگ خراب مودال ورود، هایلایت دسته‌ها در فیلتر، و حذف ثابت‌های قدیمی Rubika.
 - **برچسب پرفروش:** مالک بعد از ورود، روی هر محصول دکمه «علامت‌گذاری به‌عنوان پرفروش» می‌بیند. برای ذخیره‌ی مشترک بین همه بازدیدکننده‌ها، فایل `bestsellers_setup.sql` را یک‌بار در Supabase اجرا کن.
 - **۱۸ صفحه‌ی جدا برای بازی‌ها** (مثل `call-of-duty-cp.html` و `pubg-uc.html`) با عنوان، توضیح، FAQ و Schema مخصوص خودشان؛ همه در `sitemap.xml` هستند. لینک‌شان در فوتر سایت اصلی گذاشته شده و دکمه «سفارش» در هر صفحه مستقیم همان دسته را در سایت باز می‌کند (`index.html?game=cod`).
+
+
+## Upgrade notes (2026-12-30)
+- Updated canonical and Open Graph URLs to the current GitHub Pages address.
+- Added compact sticky-header smart search with product and category suggestions.
+- Updated responsive layout and reduced vertical spacing.
+- Removed the email-password field from checkout. Never request customers' personal email passwords.
+- Product price overrides currently save only in the manager's browser localStorage. For shared prices, create a protected products table and owner-only RLS/Edge Function before production use.
+- The current client-side owner hash and session flags are not production-grade authentication. Move owner/collaborator authorization to Supabase Auth plus server-side role checks and RLS before treating the admin panel as secure.
+- GitHub Pages is static hosting; it cannot protect secrets or execute private server-side logic.

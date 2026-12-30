@@ -7,7 +7,7 @@ const OWNER_USER = "admin";
 // رمز مالک دیگر به صورت متن ساده در کد نیست؛ فقط هش SHA-256 آن ذخیره شده.
 // برای تغییر رمز: در کنسول مرورگر (F12) این را اجرا کن و خروجی را اینجا بگذار:
 // crypto.subtle.digest("SHA-256", new TextEncoder().encode("رمز-جدید")).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")))
-const OWNER_PASS_HASH = "a8fb4d778143d9dbfe656caa1ea5015a95e48fbf296a779571651376ee6ed769";
+const OWNER_PASS_HASH = "465e6d58371f896f7d22e2a3ab3232642b9b6eae3367502b878c2028366b7ed3";
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -314,7 +314,7 @@ async function saveOrderToCloud(order) {
     total: order.total || 0,
     payment_method: order.payMethod || null,
     status: order.status || "pending",
-    note: order.note || null
+    note: [order.email ? `ایمیل تحویل: ${order.email}` : "", order.paymentRef ? `شناسه پرداخت: ${order.paymentRef}` : ""].filter(Boolean).join(" | ") || null
   });
 }
 
@@ -807,6 +807,40 @@ async function toggleBestseller(id) {
   showToast(isOn ? "برچسب پرفروش برداشته شد" : "🔥 برچسب پرفروش گذاشته شد" + (bestsellersInCloud ? "" : " (فقط روی این دستگاه؛ جدول bestsellers را در Supabase بساز)"));
 }
 
+function gameMark(game) {
+  const marks = {cod:"COD",freefire:"FF",pubg:"PUBG",efootball:"eF",clash:"COC",clashroyale:"CR",telegram:"TG",fcmobile:"FC",roblox:"RBLX",brawlstars:"BS",stumbleguys:"SG",dls:"DLS",giftcard:"GIFT",minecraft:"MC",buyaccount:"ACC",pesarkhande:"PK",plato:"PL",fcpoints:"FCP"};
+  return marks[game] || "GS";
+}
+function handleSmartSearch() {
+  const input = document.getElementById("search"); if (!input) return;
+  const q = input.value.trim(); renderProducts();
+  const box = document.getElementById("searchSuggestions"); if (!box) return;
+  if (!q) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const matches = products.map(p => ({p,score:searchScore(p,q)})).filter(x => x.score > 0)
+    .sort((a,b)=>b.score-a.score).slice(0,7);
+  const groups = []; const seen = new Set();
+  matches.forEach(({p})=>{ if (!seen.has(p.game)) {seen.add(p.game); groups.push(p);} });
+  const rows = matches.slice(0,5).map(({p})=>`<button class="search-suggestion" type="button" role="option" onclick="chooseSearchSuggestion(${p.id})"><span class="suggestion-mark">${esc(gameMark(p.game))}</span><span class="suggestion-copy"><b>${esc(p.title)}</b><small>${esc(p.gameName)}</small></span><span class="suggestion-price">${money(p.price)}</span></button>`);
+  groups.slice(0,2).forEach(p=>rows.push(`<button class="search-suggestion" type="button" role="option" onclick="chooseSearchCategory('${p.game}')"><span class="suggestion-mark">${esc(gameMark(p.game))}</span><span class="suggestion-copy"><b>دسته‌بندی ${esc(p.gameName)}</b><small>مشاهده همه محصولات این بازی</small></span></button>`));
+  box.innerHTML = rows.length ? rows.join("") : `<div class="search-suggestion">نتیجه‌ای پیدا نشد؛ عبارت دیگری امتحان کن.</div>`;
+  box.classList.remove("hidden");
+}
+function chooseSearchSuggestion(id) {
+  const p = products.find(x=>x.id===id); if (!p) return;
+  document.getElementById("search").value = p.title; currentFilter = "all"; renderProducts();
+  document.getElementById("searchSuggestions")?.classList.add("hidden");
+  document.getElementById("products")?.scrollIntoView({behavior:"smooth"});
+}
+function chooseSearchCategory(game) {
+  document.getElementById("search").value = ""; document.getElementById("searchSuggestions")?.classList.add("hidden");
+  filterProducts(game);
+}
+function handleSearchKeydown(event) {
+  if (event.key === "Escape") document.getElementById("searchSuggestions")?.classList.add("hidden");
+  if (event.key === "Enter") { document.getElementById("searchSuggestions")?.classList.add("hidden"); document.getElementById("products")?.scrollIntoView({behavior:"smooth"}); }
+}
+document.addEventListener("click", event => { if (!event.target.closest(".header-search")) document.getElementById("searchSuggestions")?.classList.add("hidden"); });
+
 function renderProducts() {
   const rawQuery = document.getElementById("search").value.trim();
   let list = products
@@ -821,16 +855,16 @@ function renderProducts() {
   document.getElementById("productGrid").innerHTML = list.length ? list.map(p => `
     <article class="product${bestsellerIds.has(p.id) ? " is-best" : ""}">
       ${bestsellerIds.has(p.id) ? `<span class="best-badge">🔥 پرفروش</span>` : ""}
-      <div class="product-img">${p.icon}</div>
+      <div class="product-img" aria-label="${esc(p.gameName)}"><img class="product-logo" src="${productLogoUrl(p)}" alt="لوگوی ${esc(p.gameName)}" loading="lazy" onerror="this.outerHTML='<span class=&quot;product-logo-fallback&quot;>${esc(gameMark(p.game))}</span>'"></div>
       <div class="product-body">
         <span class="tag">${p.gameName}</span>
         <h3>${p.title}</h3>
         <div class="details">${p.details}</div>
-        <div class="price price-inquire">💬 قیمت با استعلام از پشتیبانی</div>
+        <div class="price price-inquire">${money(p.price)}</div>
         <div class="product-actions">
           <button class="btn primary" onclick="addToCart(${p.id})">افزودن به سبد</button>
           <a class="btn ghost contact-btn" href="${TELEGRAM_URL}" target="_blank" rel="noopener">تلگرام</a>
-          ${isOwnerLoggedIn() ? `<button class="btn best-toggle" type="button" onclick="toggleBestseller(${p.id})">${bestsellerIds.has(p.id) ? "❌ برداشتن برچسب پرفروش" : "🔥 علامت‌گذاری به‌عنوان پرفروش"}</button>` : ""}
+          ${isOwnerLoggedIn() ? `<button class="btn best-toggle" type="button" onclick="editProductPrice(${p.id})">✎ تغییر قیمت</button><button class="btn best-toggle" type="button" onclick="toggleBestseller(${p.id})">${bestsellerIds.has(p.id) ? "❌ برداشتن برچسب پرفروش" : "🔥 علامت‌گذاری به‌عنوان پرفروش"}</button>` : ""}
         </div>
       </div>
     </article>
@@ -897,12 +931,12 @@ function renderCart() {
           <button onclick="changeQty(${p.id}, -1)">−</button>
           <span>${p.qty}</span>
           <button onclick="changeQty(${p.id}, 1)">+</button>
-          <span style="margin-right:8px;color:var(--secondary);font-size:13px">استعلام قیمت</span>
+          <span style="margin-right:8px;color:var(--secondary);font-size:13px">${money(p.price)}</span>
           <button onclick="removeFromCart(${p.id})">حذف</button>
         </div>
       </div>`).join("");
   }
-  document.getElementById("cartTotal").innerHTML = `قیمت پس از استعلام از پشتیبانی`;
+  document.getElementById("cartTotal").innerHTML = `${money(getCartTotals().total)}`;
 
   const btn = document.getElementById("checkoutBtn");
   if (btn) {
@@ -950,24 +984,22 @@ function openPayment() {
   document.getElementById("paymentModal").classList.remove("hidden");
   document.getElementById("orderDoneBox").classList.add("hidden");
 
-  document.getElementById("paymentTotal").innerHTML = `قیمت پس از استعلام از پشتیبانی`;
+  document.getElementById("paymentTotal").innerHTML = `${money(getCartTotals().total)}`;
   document.getElementById("finalOrderCode").textContent = currentOrderCode || "---";
 
   document.getElementById("paymentSummary").innerHTML = cart.map(p => `
     <div class="cart-row">
       <span>${p.icon} ${esc(p.title)} × ${p.qty}</span>
-      <span style="color:var(--secondary);font-size:13px">استعلام قیمت</span>
+      <span style="color:var(--secondary);font-size:13px">${money(p.price * p.qty)}</span>
     </div>
   `).join("");
 
   // پاک کردن فیلدهای ایمیل و پرداخت
   const orderEmailEl = document.getElementById("orderEmail");
-  const orderEmailPassEl = document.getElementById("orderEmailPass");
   const paymentRefEl = document.getElementById("paymentRef");
   const paidConfirmEl = document.getElementById("paidConfirm");
   const paymentErrorEl = document.getElementById("paymentError");
   if (orderEmailEl) orderEmailEl.value = "";
-  if (orderEmailPassEl) orderEmailPassEl.value = "";
   if (paymentRefEl) paymentRefEl.value = "";
   if (paidConfirmEl) paidConfirmEl.checked = false;
   if (paymentErrorEl) paymentErrorEl.textContent = "";
@@ -986,7 +1018,7 @@ function closePayment(e) {
   if (!e || e.target.id === "paymentModal") document.getElementById("paymentModal").classList.add("hidden");
 }
 
-function confirmOrder() {
+async function confirmOrder() {
   if (!currentOrderCode) {
     showToast("کد اختصاصی سفارش وجود ندارد");
     return;
@@ -998,19 +1030,14 @@ function confirmOrder() {
   }
 
   const orderEmail = document.getElementById("orderEmail")?.value.trim() || "";
-  const orderEmailPass = document.getElementById("orderEmailPass")?.value || "";
   const paymentRef = document.getElementById("paymentRef")?.value.trim() || "";
   const paidConfirm = document.getElementById("paidConfirm")?.checked;
   const payError = document.getElementById("paymentError");
 
   if (payError) payError.textContent = "";
 
-  if (!orderEmail || !orderEmail.includes("@")) {
-    showToast("آدرس ایمیل اعمال محصول را درست وارد کن");
-    return;
-  }
-  if (!orderEmailPass) {
-    showToast("رمز ایمیل الزامی است");
+  if (orderEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderEmail)) {
+    showToast("آدرس ایمیل معتبر نیست");
     return;
   }
 
@@ -1045,7 +1072,6 @@ function confirmOrder() {
     userName: user.fullName || user.name,
     contact: user.contact || "",
     email: orderEmail,
-    emailPass: orderEmailPass,
     items,
     total,
     payMethod,
@@ -1054,12 +1080,13 @@ function confirmOrder() {
     createdAt: new Date().toISOString()
   };
 
-  // ذخیره سفارش در Supabase
-  saveOrderToCloud(order).then(saved => {
-    if (!saved) {
-      showToast("سفارش ثبت شد (حالت آفلاین — بعداً همگام می‌شود)");
-    }
-  });
+  // ابتدا ذخیره واقعی سفارش در سرور؛ در صورت شکست، سفارش موفق اعلام نمی‌شود.
+  const savedOrder = await saveOrderToCloud(order);
+  if (!savedOrder) {
+    if (payError) payError.textContent = "ثبت سفارش در سرور ناموفق بود. اطلاعات سبد خرید حفظ شده؛ دوباره تلاش کن یا با پشتیبانی تماس بگیر.";
+    showToast("سفارش در سرور ثبت نشد؛ سبد خرید پاک نشده است.");
+    return;
+  }
 
   // نوتیفیکیشن مرورگر (اگر اجازه داده شده باشد)
   notifyOwnerNewOrder(order);
@@ -1075,7 +1102,6 @@ function confirmOrder() {
 نام: ${user.fullName || user.name}
 تماس (تلگرام/تلفن): ${user.contact || "-"}
 ایمیل اعمال محصول: ${orderEmail}
-رمز ایمیل: ${orderEmailPass}
 
 محصولات:
 ${itemsText}
@@ -1210,6 +1236,10 @@ function showOwnerTab(tab) {
     panel.querySelector(".owner-tabs button:nth-child(3)")?.classList.add("active");
     document.getElementById("ownerCollaboratorsTab")?.classList.remove("hidden");
     renderOwnerCollaborators();
+   } else if (tab === "pricing") {
+    panel.querySelector(".owner-tabs button:nth-child(5)")?.classList.add("active");
+    document.getElementById("ownerPricingTab")?.classList.remove("hidden");
+    renderOwnerPrices();
   } else if (tab === "premium") {
     panel.querySelector(".owner-tabs button:nth-child(4)")?.classList.add("active");
     document.getElementById("ownerPremiumTab")?.classList.remove("hidden");
@@ -1283,7 +1313,6 @@ async function renderOwnerOrders() {
         <p>👤 ${esc(o.userName)} | کد کاربر: ${esc(o.userCode || "-")}</p>
         <p>📱 تماس: ${esc(o.contact || "-")}</p>
         <p>📧 ایمیل اعمال: ${esc(o.email || "-")}</p>
-        <p>🔑 رمز ایمیل: ${esc(o.emailPass || "-")}</p>
         <p>🛒 ${items}</p>
         <p>💰 ${money(o.total)} | پرداخت: ${esc(o.payMethod)}</p>
         <p>📌 وضعیت: <strong>${currentStatus}</strong></p>
@@ -1659,6 +1688,108 @@ async function renderCollabOrders() {
   }).join("");
 }
 
+
+// Shared prices are read publicly from prices.json and published by the owner through GitHub's Contents API.
+const PRICE_REPO_OWNER = "gameshopstor1-tech";
+const PRICE_REPO_NAME = "Game_shopstor";
+const PRICE_REPO_BRANCH = "main";
+
+async function loadSharedPrices() {
+  try {
+    const res = await fetch("./prices.json?v=" + Date.now(), {cache:"no-store"});
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.prices) {
+      products.forEach(p => {
+        const value = Number(data.prices[p.id]);
+        if (Number.isFinite(value) && value >= 0) p.price = value;
+      });
+      renderProducts();
+      renderCart();
+    }
+  } catch (e) { console.warn("Shared prices unavailable; using built-in prices.", e); }
+}
+
+function editProductPrice(id) {
+  if (!isOwnerLoggedIn()) return showToast("فقط مالک می‌تواند قیمت را تغییر دهد");
+  const p = products.find(x => x.id === Number(id));
+  if (!p) return;
+  const next = prompt(`قیمت جدید ${p.title} به تومان:`, String(p.price));
+  if (next === null) return;
+  const value = Number(next);
+  if (!Number.isFinite(value) || value < 0) return showToast("قیمت معتبر نیست");
+  p.price = Math.round(value);
+  renderProducts(); renderCart(); renderOwnerPrices();
+  showToast("قیمت تغییر کرد؛ برای نمایش به همه مشتریان آن را منتشر کن.");
+}
+
+function renderOwnerPrices() {
+  const box = document.getElementById("ownerPriceList");
+  if (!box) return;
+  box.innerHTML = products.map(p => `
+    <div class="owner-price-row">
+      <label for="owner-price-${p.id}">${esc(p.title)}</label>
+      <input id="owner-price-${p.id}" type="number" min="0" step="1000" value="${Number(p.price)||0}" aria-label="قیمت ${esc(p.title)} به تومان">
+    </div>`).join("");
+}
+
+async function publishPricesToGitHub() {
+  if (!isOwnerLoggedIn()) { showToast("فقط مالک می‌تواند قیمت‌ها را منتشر کند"); return; }
+  const tokenInput = document.getElementById("githubPriceToken");
+  const status = document.getElementById("pricePublishStatus");
+  const token = tokenInput?.value.trim();
+  if (!token) { if(status) status.textContent = "توکن GitHub را وارد کن."; return; }
+  const nextPrices = {};
+  for (const p of products) {
+    const el = document.getElementById(`owner-price-${p.id}`);
+    const value = Number(el?.value);
+    if (!Number.isFinite(value) || value < 0) { if(status) status.textContent = `قیمت «${p.title}» معتبر نیست.`; return; }
+    nextPrices[p.id] = Math.round(value);
+  }
+  if(status) status.textContent = "در حال انتشار قیمت‌ها در GitHub...";
+  const api = `https://api.github.com/repos/${PRICE_REPO_OWNER}/${PRICE_REPO_NAME}/contents/prices.json`;
+  try {
+    const headers = {Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+    const current = await fetch(api, {headers});
+    let sha = null;
+    if (current.ok) sha = (await current.json()).sha;
+    else if (current.status !== 404) throw new Error(`GitHub read error: ${current.status}`);
+    const payload = {
+      message:"Update storefront product prices",
+      branch:PRICE_REPO_BRANCH,
+      content:btoa(unescape(encodeURIComponent(JSON.stringify({updated_at:new Date().toISOString(),prices:nextPrices},null,2)))),
+      ...(sha ? {sha} : {})
+    };
+    const saved = await fetch(api, {method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if (!saved.ok) throw new Error(`GitHub publish error: ${saved.status}`);
+    products.forEach(p => p.price = nextPrices[p.id]);
+    if (tokenInput) tokenInput.value = "";
+    if(status) status.textContent = "قیمت‌ها منتشر شدند؛ پس از انتشار GitHub Pages برای همه مشتریان به‌روزرسانی می‌شوند.";
+    renderProducts(); renderCart();
+    showToast("قیمت‌ها برای انتشار ثبت شدند");
+  } catch (e) {
+    console.error(e);
+    if(status) status.textContent = "انتشار ناموفق بود. توکن، دسترسی Contents: Read and write و شاخه main را بررسی کن.";
+  }
+}
+
+function productLogoUrl(p) {
+  const t = `${p.game||""} ${p.gameName||""} ${p.title||""}`.toLowerCase();
+  let domain = "gameshopstor1-tech.github.io";
+  if (/call of duty|کالاف|cod/.test(t)) domain = "callofduty.com";
+  else if (/free fire|فری فایر/.test(t)) domain = "ff.garena.com";
+  else if (/pubg|پابجی/.test(t)) domain = "pubgmobile.com";
+  else if (/efootball|سوارز/.test(t)) domain = "efootball.com";
+  else if (/clash|کلش/.test(t)) domain = "supercell.com";
+  else if (/minecraft|ماینکرفت/.test(t)) domain = "minecraft.net";
+  else if (/roblox|روبلاکس/.test(t)) domain = "roblox.com";
+  else if (/telegram|تلگرام/.test(t)) domain = "telegram.org";
+  else if (/stumble|استامبل/.test(t)) domain = "stumbleguys.com";
+  else if (/dream league|دریم لیگ/.test(t)) domain = "ftgames.com";
+  else if (/fc mobile|fc points|فیفا/.test(t)) domain = "ea.com";
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+}
+
 // ==================== ناوبری ====================
 function showMain() {
   // صفحه فروشگاه بدون ورود/ثبت‌نام هم قابل مشاهده است.
@@ -1688,6 +1819,7 @@ renderProducts();
 renderCart();
 updateAuthUI();
 loadBestsellers();
+loadSharedPrices();
 // فروشگاه برای کاربر مهمان هم نمایش داده می‌شود؛ ثبت‌نام فقط هنگام ثبت سفارش الزامی است.
 document.getElementById("mainContent").classList.remove("hidden");
 document.getElementById("authModal").classList.add("hidden");

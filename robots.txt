@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://stockshopamirali12-collab.github.io/Game_shopstor1/sitemap.xml
+Sitemap: https://gameshopstor1-tech.github.io/Game_shopstor/sitemap.xml
