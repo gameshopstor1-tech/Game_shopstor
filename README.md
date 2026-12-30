@@ -100,3 +100,4 @@
 - Product price overrides currently save only in the manager's browser localStorage. For shared prices, create a protected products table and owner-only RLS/Edge Function before production use.
 - The current client-side owner hash and session flags are not production-grade authentication. Move owner/collaborator authorization to Supabase Auth plus server-side role checks and RLS before treating the admin panel as secure.
 - GitHub Pages is static hosting; it cannot protect secrets or execute private server-side logic.
+- .
